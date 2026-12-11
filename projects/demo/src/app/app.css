@@ -31,3 +31,5 @@ jsf-form { display: block; }
 .width-slider { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; font-size: 14px; }
 .width-slider input { flex: 1; max-width: 320px; }
 .width-slider code { font-size: 12px; background: #e8efff; padding: 1px 6px; border-radius: 4px; }
+.links { display: flex; gap: 12px; font-size: 14px; }
+.links a { color: #1d4ed8; }

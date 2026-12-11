@@ -6,6 +6,8 @@ Generate forms from [JSON Schema](https://json-schema.org). Version 2 is a rewri
 * **Style agnostic.** The default renderers emit plain semantic HTML: `fieldset`, `legend`, `label`, native inputs, ARIA attributes, `jsf-*` classes and `data-*` attributes, with no CSS. Use your own styles, pick the optional Angular Material renderers, or register your own components.
 * **Headless core.** All schema logic lives in a framework-free TypeScript engine. The Angular binding is a thin layer on top, and other bindings can be added.
 
+**[Live demo and playground](https://dashjoin.github.io/)** (the 1.x demo is at [/v1/](https://dashjoin.github.io/v1/)).
+
 | Package | What it is |
 | --- | --- |
 | `@dashjoin/json-schema-form-core` | Framework-free engine: schema loading, validation, form tree, options, computed fields |

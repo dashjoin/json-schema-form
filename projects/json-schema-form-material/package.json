@@ -5,7 +5,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dashjoin/json-schema-form"
+    "url": "git+https://github.com/dashjoin/json-schema-form.git"
   },
   "keywords": ["json-schema", "angular", "angular-material", "form"],
   "peerDependencies": {

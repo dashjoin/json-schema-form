@@ -6,6 +6,11 @@
     }
     <button type="button" class="playground-button" [attr.aria-current]="playground() ? 'page' : null" (click)="openPlayground()">✎ Playground</button>
   </nav>
+  <span class="links">
+    <a href="https://github.com/dashjoin/json-schema-form">GitHub</a>
+    <a href="https://www.npmjs.com/package/@dashjoin/json-schema-form">npm</a>
+    <a href="v1/">v1 demo</a>
+  </span>
   <label class="look">
     Renderers
     <select (change)="look.set($any($event.target).value)">
