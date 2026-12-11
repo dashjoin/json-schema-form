@@ -6,6 +6,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["ng", "serve", "demo", "--port", "4200"],
       "port": 4200
+    },
+    {
+      "name": "stackblitz-example",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "examples/stackblitz", "start", "--", "--port", "4400"],
+      "port": 4400
     }
   ]
 }

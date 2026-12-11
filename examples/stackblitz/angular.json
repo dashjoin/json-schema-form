@@ -1,0 +1,46 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": { "analytics": false },
+  "newProjectRoot": "projects",
+  "projects": {
+    "example": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.json",
+            "styles": [
+              "@angular/material/prebuilt-themes/azure-blue.css",
+              "@dashjoin/json-schema-form/grid.css",
+              "src/styles.css"
+            ],
+            "fileReplacements": [
+              {
+                "replace": "node_modules/@hyperjump/browser/lib/index.js",
+                "with": "node_modules/@hyperjump/browser/lib/index.browser.js"
+              }
+            ],
+            "allowedCommonJsDependencies": ["content-type", "idn-hostname"]
+          },
+          "configurations": {
+            "production": { "outputHashing": "all" },
+            "development": { "optimization": false, "extractLicenses": false, "sourceMap": true }
+          },
+          "defaultConfiguration": "development"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "development": { "buildTarget": "example:build:development" }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    }
+  }
+}
