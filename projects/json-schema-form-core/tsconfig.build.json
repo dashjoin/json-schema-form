@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../dist/json-schema-form-core/dist",
+    "rootDir": "src",
+    "types": []
+  },
+  "include": [
+    "src"
+  ]
+}

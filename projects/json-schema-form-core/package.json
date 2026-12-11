@@ -1,0 +1,30 @@
+{
+  "name": "@dashjoin/json-schema-form-core",
+  "version": "2.0.0",
+  "description": "Framework-independent, fully JSON Schema compliant form model: resolves schemas, derives form fields, validates. Bring your own renderer.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dashjoin/json-schema-form"
+  },
+  "keywords": ["json-schema", "form", "headless", "2020-12", "validation"],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hyperjump/json-schema": "^1.18.1",
+    "@hyperjump/uri": "^1.4.1"
+  }
+}
