@@ -1,0 +1,57 @@
+<header>
+  <h1>json-schema-form</h1>
+  <nav aria-label="Examples">
+    @for (ex of examples; track ex.name; let i = $index) {
+      <button type="button" [attr.aria-current]="i === index() ? 'page' : null" (click)="select(i)">{{ ex.name }}</button>
+    }
+  </nav>
+  <label class="look">
+    Renderers
+    <select (change)="look.set($any($event.target).value)">
+      <option value="plain">Plain HTML (example CSS)</option>
+      <option value="material">Angular Material</option>
+    </select>
+  </label>
+</header>
+
+<main>
+  <section class="form" [class.plain]="look() === 'plain'">
+    <p class="description">{{ example().description }}</p>
+    <jsf-form
+      [schema]="example().schema"
+      [uiSchema]="example().uiSchema"
+      [options]="options"
+      [features]="features()"
+      [(value)]="value"
+      (validChange)="valid.set($event)"
+      (errorsChange)="errors.set($event)"
+    />
+    <div class="submit">
+      <button type="button" (click)="submit()">Submit</button>
+      <span [class.ok]="valid()">{{ valid() ? 'Valid' : errors().length + ' error(s)' }}</span>
+    </div>
+  </section>
+
+  <section class="inspect">
+    <div role="tablist">
+      <button role="tab" [attr.aria-selected]="tab() === 'value'" (click)="tab.set('value')">Value</button>
+      <button role="tab" [attr.aria-selected]="tab() === 'schema'" (click)="tab.set('schema')">Schema</button>
+      <button role="tab" [attr.aria-selected]="tab() === 'ui'" (click)="tab.set('ui')">UI schema</button>
+    </div>
+    @switch (tab()) {
+      @case ('value') {
+        <pre>{{ value() | json }}</pre>
+        @if (errors().length) {
+          <h3>Errors</h3>
+          <pre>{{ errors() | json }}</pre>
+        }
+      }
+      @case ('schema') {
+        <pre>{{ example().schema | json }}</pre>
+      }
+      @case ('ui') {
+        <pre>{{ (example().uiSchema ?? {}) | json }}</pre>
+      }
+    }
+  </section>
+</main>

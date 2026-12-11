@@ -1,0 +1,42 @@
+/*
+ * Example styling for the *unstyled* HTML renderers of @dashjoin/json-schema-form.
+ * The library ships no CSS: everything below is an example of what an app might do with the
+ * jsf-* classes and data-* attributes. Scoped to .plain so the Material renderers are unaffected.
+ */
+html, body { margin: 0; }
+body { font-family: Roboto, system-ui, sans-serif; }
+.plain jsf-field { display: block; margin-bottom: 12px; }
+.plain .jsf-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.plain .jsf-required { color: #b91c1c; margin-left: 2px; }
+.plain .jsf-input, .plain .jsf-textarea, .plain .jsf-select, .plain .jsf-json, .plain .jsf-property-name {
+  box-sizing: border-box; width: 100%; padding: 6px 8px; border: 1px solid #c4c4c4; border-radius: 6px; font: inherit;
+}
+.plain .jsf-json { font-family: ui-monospace, monospace; min-height: 80px; }
+.plain [aria-invalid=true] { border-color: #b91c1c; }
+.plain .jsf-help { display: block; font-size: 12px; color: #666; margin-top: 2px; }
+.plain .jsf-errors { display: block; font-size: 12px; color: #b91c1c; margin-top: 2px; }
+.plain .jsf-error { display: block; }
+.plain fieldset { border: 1px solid #e2e2e2; border-radius: 8px; padding: 12px 16px 4px; margin: 0; min-width: 0; }
+.plain jsf-form > jsf-field > jsf-object > fieldset { border: none; padding: 0; }
+.plain legend { font-weight: 600; padding: 0 4px; }
+.plain .jsf-checkbox + .jsf-label { display: inline; font-weight: normal; }
+.plain .jsf-radio, .plain .jsf-checkbox-option { display: inline-flex; gap: 4px; margin-right: 12px; }
+.plain .jsf-items { list-style: none; padding: 0; margin: 0; }
+.plain .jsf-item { display: flex; gap: 8px; align-items: flex-start; }
+.plain .jsf-item > jsf-field { flex: 1; min-width: 0; }
+.plain .jsf-item-actions { display: flex; gap: 2px; padding-top: 4px; }
+.plain button { cursor: pointer; }
+.plain .jsf-add { margin-bottom: 12px; }
+.plain .jsf-additional { display: grid; grid-template-columns: 140px 1fr auto; gap: 8px; align-items: start; }
+.plain .jsf-add-property { display: flex; gap: 8px; margin-bottom: 12px; }
+.plain .jsf-add-property .jsf-property-name { width: 200px; }
+.plain .jsf-variant, .plain .jsf-type { margin-bottom: 8px; padding: 4px; }
+.plain .jsf-combobox { position: relative; display: block; }
+.plain .jsf-listbox { position: absolute; z-index: 10; left: 0; right: 0; margin: 2px 0 0; padding: 4px 0; list-style: none; background: #fff; border: 1px solid #c4c4c4; border-radius: 6px; max-height: 220px; overflow: auto; box-shadow: 0 4px 12px rgba(0,0,0,.1); }
+.plain .jsf-listbox [role=option] { padding: 4px 10px; cursor: pointer; }
+.plain .jsf-listbox [aria-selected=true], .plain .jsf-listbox [role=option]:hover { background: #e8efff; }
+.plain .jsf-listbox-status { padding: 4px 10px; color: #666; }
+.plain [data-layout=horizontal] { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.plain [data-layout=table] .jsf-items { display: grid; gap: 8px; }
+.plain details.jsf-object { border: 1px solid #e2e2e2; border-radius: 8px; padding: 8px 12px; }
+.plain summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }

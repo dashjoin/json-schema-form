@@ -1,0 +1,25 @@
+{
+  "name": "@dashjoin/json-schema-form-material",
+  "version": "2.0.0",
+  "description": "Angular Material renderers for @dashjoin/json-schema-form.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dashjoin/json-schema-form"
+  },
+  "keywords": ["json-schema", "angular", "angular-material", "form"],
+  "peerDependencies": {
+    "@angular/cdk": "^22.3.0",
+    "@angular/common": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/material": "^22.3.0",
+    "@dashjoin/json-schema-form": "^2.0.0"
+  },
+  "dependencies": {
+    "tslib": "^2.3.0"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/public-api.ts"
+  }
+}

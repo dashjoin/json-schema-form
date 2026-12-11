@@ -1,327 +1,208 @@
-# A Lightweight Angular JSON Schema Form Component
+# json-schema-form
 
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=dashjoin_json-schema-form&metric=alert_status)](https://sonarcloud.io/dashboard?id=dashjoin_json-schema-form)
-[![npm version](https://img.shields.io/npm/v/@dashjoin/json-schema-form.svg?style=flat-square)](https://www.npmjs.com/package/@dashjoin/json-schema-form)
+Generate forms from [JSON Schema](https://json-schema.org). Version 2 is a rewrite. It has no backwards compatibility with 1.x.
 
-![](https://raw.github.com/jdorn/json-editor/master/jsoneditor.png)
+* **Standards compliant.** Validation uses [Hyperjump](https://github.com/hyperjump-io/json-schema) and covers drafts 4, 6, 7, 2019-09 and 2020-12: `$ref` and `$dynamicRef`, remote references, `if`/`then`/`else`, `dependentSchemas`, `unevaluated*` and formats. The form engine passes the official JSON-Schema-Test-Suite through its own API. The only failures are a few edge cases that also fail in the underlying validator.
+* **Style agnostic.** The default renderers emit plain semantic HTML: `fieldset`, `legend`, `label`, native inputs, ARIA attributes, `jsf-*` classes and `data-*` attributes, with no CSS. Use your own styles, pick the optional Angular Material renderers, or register your own components.
+* **Headless core.** All schema logic lives in a framework-free TypeScript engine. The Angular binding is a thin layer on top, and other bindings can be added.
 
-## Goal
+| Package | What it is |
+| --- | --- |
+| `@dashjoin/json-schema-form-core` | Framework-free engine: schema loading, validation, form tree, options, computed fields |
+| `@dashjoin/json-schema-form` | Angular component (signals, standalone) with unstyled HTML renderers; re-exports the core |
+| `@dashjoin/json-schema-form-material` | Optional Angular Material renderers |
 
-* Implement any web form with flexible styling and validation in a completely declarative way
-* Live demo: https://dashjoin.github.io/
-* Stackblitz: https://stackblitz.com/edit/dashjoin
-* [Video Tutorial](https://www.youtube.com/watch?v=Xk9dxbbBFjo)
+## Quick start (Angular)
 
-## Features
-
-* Supports JSON Schema Draft 6
-* Can load referenced schemas from URLs
-* Renders compact forms
-* Supports 2-way databinding
-* Autocomplete & typeahead based on REST services (complex responses can be processed via extended JSONata)
-* CSS styling
-* Built-in validation
-* Flexible layout options (tab, table, vertical, horizontal, ...)
-* Several input widgets (file upload, date / color picker, autocomplete, ...)
-* Lightweight: < 1000 lines of code
-
-## Installation
-
-To use the library in your project, follow these steps:
-
-```shell
-npm i @dashjoin/json-schema-form
-npm i @angular/material
-npm i jsonata
+```bash
+npm install @dashjoin/json-schema-form
 ```
 
-In your app module add:
-
-```typescript
-import { BrowserModule } from '@angular/platform-browser';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
-import { JsonSchemaFormModule } from '@dashjoin/json-schema-form';
-...
-
-@NgModule({
-  ...
-  imports: [
-    BrowserModule,
-    BrowserAnimationsModule,
-    JsonSchemaFormModule,
-    ...
-  ],
-  ...
-}
+```ts
+// app.config.ts
+import { provideJsonSchemaForm } from '@dashjoin/json-schema-form';
+export const appConfig = { providers: [provideJsonSchemaForm()] };
 ```
 
-A small sample component:
-
-```typescript
-import { Component, OnInit } from '@angular/core';
-import { State } from '@dashjoin/json-schema-form';
-import { FormArray } from '@angular/forms';
+```ts
+import { Component, signal, viewChild } from '@angular/core';
+import { JsonSchemaForm, type JsonSchema } from '@dashjoin/json-schema-form';
 
 @Component({
-  selector: 'app-root',
+  imports: [JsonSchemaForm],
   template: `
-    <lib-json-schema-form [state]="state"></lib-json-schema-form>
-  `
+    <jsf-form [schema]="schema" [(value)]="value" (validChange)="valid.set($event)" />
+    <button (click)="save()" [disabled]="!valid()">Save</button>`,
 })
-export class AppComponent implements OnInit {
-
-  state: State = {
-    schema: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          name: { type: 'string' },
-          bday: { type: 'string', widget: 'date' }
-        }
-      }
-    },
-    value: [{
-      name: 'Joe',
-      bday: '2018-09-09T22:00:00.000Z'
-    }],
-    name: 'myform',
-
-    // pick FormArray, FormGroup or FormControl for arrays, objects, or single values respectively
-    control: new FormArray([])
+export class Example {
+  schema: JsonSchema = {
+    type: 'object',
+    required: ['name'],
+    properties: { name: { type: 'string' }, email: { type: 'string', format: 'email' } },
   };
-
-  ngOnInit(): void {
-    // subscribe to form value change / validation or state events
-    this.state.control.valueChanges.subscribe(res => {
-      console.log(res);
-    })
-  }
+  value = signal<unknown>({});
+  valid = signal(false);
+  form = viewChild.required(JsonSchemaForm);
+  save() { if (this.form().submit()) console.log(this.value()); }
 }
 ```
 
-Finally, add the material style and icons to styles.css:
+> **Bundler note.** `@hyperjump/browser` declares its browser entry point only in the legacy `browser` field, and the Angular esbuild builder does not read that field. Add this to your application's build options in `angular.json`:
+>
+> ```json
+> "fileReplacements": [{ "replace": "node_modules/@hyperjump/browser/lib/index.js", "with": "node_modules/@hyperjump/browser/lib/index.browser.js" }],
+> "allowedCommonJsDependencies": ["content-type", "idn-hostname"]
+> ```
+>
+> The second entry only silences build warnings.
 
-```css
-@import "~@angular/material/prebuilt-themes/indigo-pink.css";
-@import "https://fonts.googleapis.com/icon?family=Material+Icons";
+### `<jsf-form>`
+
+| | |
+| --- | --- |
+| `schema` (required) | The JSON Schema (object or boolean). |
+| `[(value)]` | The instance. Two-way bound. |
+| `uiSchema` | UI hints keyed by instance location (see below). |
+| `options` | `JsfFormOptions`: `baseUri`, `defaultDialect`, `schemas` (preloaded schemas by URI), `loadSchema` (fetches unknown `$ref`s, `fetch` by default), `optionsProviders`, `functions`, `messages`, `assertFormats` (default `true`). |
+| `features` | Per-form features, e.g. `[withMaterial()]`; these override `provideJsonSchemaForm(...)`. |
+| `validChange`, `errorsChange`, `ready` | Outputs. `ready` emits the `FormEngine`. |
+| `submit()` | Shows all errors and returns `valid`. |
+| `resetValidationDisplay()` | Hides errors again (for example after a reset). |
+
+Errors show after a field loses focus, or for every field after `submit()`.
+
+## How the schema maps to the form
+
+* Each node in the instance is a field. Its **kind** comes from `type`, or else is inferred from `properties`, `items`, `enum` and similar keywords.
+* `$ref`, `allOf`, `if`/`then`/`else`, `dependentSchemas` and draft-7 `dependencies` are evaluated **against the current value**, so conditional fields appear and disappear as the user types.
+* `oneOf` / `anyOf` become a **variant picker**. The selected branch is the one the user picked; otherwise the best match by `const` discriminators; otherwise the first valid branch. Errors from branches that are not selected are suppressed. A `oneOf` of `{ const, title }` entries becomes a labelled select.
+* Multi-type fields such as `["number", "string"]` get a **type picker**. A `null` in the list only marks the field as nullable.
+* Objects: `properties`, `patternProperties`, `additionalProperties`, `propertyNames`, `required` and `dependentRequired`. Users can add, rename and remove additional properties.
+* Arrays: `items`, `prefixItems` (tuples), `minItems`/`maxItems`, `contains` and `uniqueItems`. Arrays of an enum become a multi-select.
+* `title` sets the label, `description` the help text, and `default` the initial value. `examples` become suggestions. `readOnly`, `writeOnly` and `deprecated` are honoured. `format` picks the input type: date, time, date-time, email, uri, color and others.
+* Constructs that have no form representation, such as `not` or a `false` schema, still validate. They show up as errors and as a read-only "never" field.
+
+## UI hints
+
+UI hints never change what is valid. They come from an `x-ui` keyword inside the schema, which travels with reusable `$defs`, and from a separate **UI schema** keyed by instance-pointer patterns. `*` matches one segment. The more specific pattern wins, and the UI schema wins over `x-ui`.
+
+```ts
+uiSchema = {
+  '':            { order: ['firstName', 'lastName', '*'] },
+  '/bio':        { widget: 'textarea', placeholder: 'Tell us something' },
+  '/contacts':   { layout: 'table' },
+  '/tags/*':     { class: 'tag' },
+};
 ```
 
-## JSON Schema Extensions
+| Key | Meaning |
+| --- | --- |
+| `widget` | Pick a renderer: `textarea`, `password`, `radio`, `select`, `checkboxes`, `autocomplete`, `chips`, `toggle`, `date`, `color`, `file`, `json`, or the name of your own renderer. |
+| `label` | Label text, or `false` to hide the label. |
+| `help`, `placeholder` | Help text and placeholder. |
+| `hidden`, `readOnly` | Hide the field or make it read-only. |
+| `order` | Property order; `*` stands for all others. |
+| `groups` | `[{ label, fields: [...] }]` to group the properties of an object. |
+| `layout` | Renderer-specific, e.g. `horizontal`, `grid`, `tabs`, `table`. Exposed as `data-layout`. |
+| `collapsible`, `collapsed` | Collapsible objects (`<details>` / expansion panel). |
+| `options` | Dynamic options (see below). |
+| `compute` | Name of a registered function that computes the value (see below). |
+| `errorMessage` | Replaces all validation messages of this field. |
+| `class`, `attrs` | Extra CSS classes and attributes on the field host. |
 
-We define a couple of extensions to JSON Schema in order to define the user interface and layout of the form. Please also see the [demo playground](https://dashjoin.github.io/) where examples of all configuration options are available.
+## Options
 
-### Widget
+Static options come straight from the schema: `enum`, `oneOf` of `{ const, title }`, and `examples` as non-binding suggestions. Dynamic options are loaded by named **options providers**:
 
-This option specifies a specific input widget to be used. The default is a simple text field. The following options are available:
+```ts
+uiSchema = {
+  '/country': { options: { source: 'countries', strict: true } },
+  '/city':    { options: { source: 'http', params: { url: '/api/cities?country={country}&q={query}' },
+                           load: 'search', dependsOn: { country: '1/country' } } },
+};
 
-```
-{
-  "type": "string",
-  "widget": "date"
-}
-```
-
-* select: shows a select input field with options (No free text entry is possible. Options can be loaded via rest (see below))
-* upload: the JSON property is set to the contents of an uploaded file
-* date: uses the material date picker component
-* textarea: displays a multi line textarea
-* password: input is shown as *****
-* color: shows a color picker widget
-* datetime-local, email, month, tel, time, url, week: uses the browser native [input types](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input)
-
-### Custom Widgets
-
-It is possible to create custom widgets using the following steps:
-
-* Create a component that extends [BaseComponent](https://github.com/dashjoin/json-schema-form/blob/master/projects/dashjoin/json-schema-form/src/lib/base/base.component.ts). All relevant data such as the applicable subschema and the current value are passed to the component. Make sure to emit value changes via state.control. An example can be found [here](https://github.com/dashjoin/json-schema-form/blob/master/src/app/custom/custom.component.ts)
-* Include the component in your @NgModule declarations
-* In the parent component, add this service to your constructor: private service: JsonSchemaFormService
-* Register your widget in ngOnInit() using this service: this.service.registerComponent('rich-text-editor', CustomComponent);
-* Include the widget in your schema: { "widget": "custom", "widgetType": "rich-text-editor" }
-
-### Autocomplete choices
-
-The following fields control how select and autocomplete options are obtained from a REST backend:
-
-```
-{
-  "type": "string",
-  "choicesUrl": "/assets/autocomplete-simple.json",
-  "choicesVerb": "GET"
-}
+options: JsfFormOptions = {
+  optionsProviders: {
+    countries: staticOptions([{ value: 'de', label: 'Germany' }, { value: 'fr', label: 'France' }]),
+    http: httpOptions({ headers: { Authorization: 'Bearer …' } }),
+    custom: { load: async ({ params, deps, query }) => [{ value: 1, label: 'One' }],
+              labels: async (values) => values.map((v) => ({ value: v, label: String(v) })) },
+  },
+};
 ```
 
-* choices: string array that allows defining the choices statically
-* choicesUrl: defines the REST service URL
-* choicesVerb: defines the HTTP verb to use for the REST service URL, default is POST
-* choicesUrlArgs: defines the REST service parameter. The convention is to have a single parameter. Multiple fields need to be wrapped into a single object
-* jsonata: used to transform the REST result into a string array or an array of objects with name and value fields if it is not already in that form.
-  The transformation is expressed using [JSONata](https://jsonata.org/)
-* choicesLoad: determines whether the choices are loaded upon page load (onLoad) or upon focus (onFocus),  which is the default
+* `load`: `eager`, `lazy` (the default; loads on first focus) or `search` (asks the provider on each query).
+* `dependsOn`: maps names to JSON Pointers or relative JSON Pointers. The values reach the provider as `deps`, and when they change the cached options are invalidated.
+* `strict`: when true, only option values are accepted. This is the default for selects.
+* `httpOptions` fills `{query}` and `{dep}` placeholders into `url` and `body`. It reads the result through the `items`, `value` and `label` JSON Pointers in `params`.
+* `labels` (optional) resolves the labels of values that are already stored, without loading all options.
 
-### Autocomplete and Select Display Names and Values
+## Computed fields
 
-If you want the option's control value (what is saved in the form) to be different than the option's display value (what is displayed in the text field),
-the "displayWith" option allows you to do so. The value of "displayWith" is the name under which the implementation class to perform this job was registered.
-The class must implement the [ChoiceHandler](https://github.com/dashjoin/json-schema-form/blob/master/projects/dashjoin/json-schema-form/src/lib/choice.ts) interface. An example can be found at the end of the [playground component](https://github.com/dashjoin/json-schema-form/blob/master/src/app/app.component.ts).
-The registration can be done in ngOnInit() using this service: this.service.registerDisplayWith('states', new MyDisplayer()); Consider the following example:
-
-```
-{
-  "type": "string",
-  "displayWith": "localName",
-  "choices": [
-    "https://en.wikipedia.org/wiki/Indonesia",
-    "https://en.wikipedia.org/wiki/Peru",
-    "As is - no tooltip"
-  ]
-}
+```ts
+uiSchema = { '/total': { compute: 'total' } };
+options = { functions: { total: ({ get }) => get('1/price') * get('1/quantity') } };
 ```
 
-The autocomplete is configured with "localName" which is a built-in displayer.
-It treats options like URLs and displays the local name which is the text after the last slash, hash, colon or dot. This causes the dropdown to display "Peru" with the tooltip indicating the real value "https://en.wikipedia.org/wiki/Peru" which is written to the JSON value.
+A compute function receives `{ pointer, value, data, get(pointer) }`. `get` also accepts relative pointers. Computed fields are read-only unless `readOnly: false` is set.
 
-The custom implementation also enables you to exercise tight control over filtering, typeahead loading of options, and determining the display value.
-For an example of a typeahead implementation, see the class MyTypeAhead at the bottom of the [playground component](https://github.com/dashjoin/json-schema-form/blob/master/src/app/app.component.ts).
+## Messages
 
-### Layout options
+`options.messages` overrides messages per keyword, with `*` as the fallback. Each entry is a string or a function of `{ keyword, params, value, schema }`. English is the default. Button and other UI texts come from `withTexts({...})`.
 
-Layout options determine how the input elements of arrays and objects are arranged. These options can be applied for each nesting layer (e.g. if you're entering an array of objects):
+## Styling
 
-```
-{
-  "type": "array",
-  "layout": "horizontal",
-  "items": {
-    "type": "object",
-    "layout": "vertical",
-    "properties": {
-      "name": {
-        "type": "string"
-      },
-      "version": {
-        "type": "number"
-      }
-    }
-  }
-}
+The HTML renderers ship no CSS. Every field host is a `jsf-field` element with `data-kind`, `data-pointer`, `data-widget`, `data-invalid`, `data-required` and `data-readonly`. Inside it are elements with `jsf-label`, `jsf-input`, `jsf-help`, `jsf-errors`, `jsf-items`, `jsf-item` and similar classes. [projects/demo/src/styles.css](projects/demo/src/styles.css) is a complete example in about 40 lines.
+
+## Angular Material
+
+```bash
+npm install @dashjoin/json-schema-form-material @angular/material
 ```
 
-* horizontal (default): input controls are arranged horizontally and flex-wrap if there is insufficient space
-* vertical: input controls are arranged vertically
-* tab: controls are shown in tabs (only applies to arrays and objects with additionalProperties)
-* table: controls are shown in a table with the property names being the column names (only applies to an array of objects)
-* select: array is shown as a multi-select (only applies to arrays of string)
-* Any element can be placed in an expansion panel by adding "expanded": true / false. The Boolean value indicates whether the panel is expanded by default or not
-
-The order field allows to control the inputs of objects:
-
-* The order field can be a list of field names. For example "order": ["firstname", "lastname"] defines the first name input to appear before the last name, regardless of their order in the properties
-* If a property is omitted, the form does not display an input. So in the example above, an age field is not in the form even if it is listed in properties.
-* Order can also specify a 2-level hierarchy like "order": [["firstname", "lastname"], "emails"]. If a vertical layout is chosen, this displays firstname and lastname in the first row and the array of emails in the second row. The first row automatically chooses the opposite layout direction internally.
-
-The style and class fields allow passing CSS styles and classes to the input fields. For instance, you could emphasize
-the input with a higher z elevation and accommodate for longer
-input values by increasing the default input element width:
-
-```
-{
-  "type": "string",
-  "class": [
-    "mat-elevation-z2"
-  ],
-  "style": {
-    "width": "400px"
-  }
-}
+```ts
+provideJsonSchemaForm(withMaterial())   // globally, or per form: [features]="[withMaterial()]"
 ```
 
-Please also see the definition of the [Schema](https://github.com/dashjoin/json-schema-form/blob/master/projects/dashjoin/json-schema-form/src/lib/schema.ts) object.
+The Material package adds form fields, selects, autocompletes, chips, slide toggles, datepickers, expansion panels, tabs and table layouts for arrays. Anything it does not cover falls back to the HTML renderers.
 
-### Application Logic
+## Custom renderers
 
-In some situations, you would like to compute a field based on the contents of other fields.
-This can be achieved via the "compute" option. It can be placed within an object as follows:
+A renderer is a component that extends `JsfControl`. It has a `node` input (the `FormNode`) and the helpers `set(value)`, `touch()`, `id()`, `showErrors()` and `describedBy()`. A **tester** ranks it; the highest rank wins, and on a tie the later registration wins.
 
-```
-{
-  "type": "object",
-  "properties": { "first": {"type": "string"}, "last": { "type": "string" }, "salutation": { "type": "string", "readOnly": true } },
-  "computed": {
-    "salutation": '"Dear " & first & " " & last & "," & $context("var")'
-  }
-}
-```
+```ts
+@Component({
+  selector: 'my-stars',
+  template: `@for (n of [1,2,3,4,5]; track n) { <button (click)="set(n)">{{ n <= +node().value! ? '★' : '☆' }}</button> }`,
+})
+class Stars extends JsfControl {}
 
-In this example, any change to the first or last fields trigger a change in salutation which is displayed as a read only form field.
-The expression defining the salutation value is expressed in JSONata (<https://jsonata.org/>).
-The custom function $context allows the host application to reference data which was set via this.service.setContext(key, value).
-
-## Validation and Submitting
-
-Some JSON Schema constructs like "pattern" or "required" allow validating an object against the schema.
-The result of this validation is displayed on the UI but it is also propagated to the parent component
-via the "error" output variable. Error contains the first validation error message or null if the form is
-valid. The following example shows how this information can be used to deactivate form submission:
-
-```
-<lib-json-schema-form [(value)]="value" [schema]="schema" [label]="schema.title" (errorChange)="error=$event">
-</lib-json-schema-form>
-<button [disabled]="error !== null" (click)="submit()">Submit</button>
+provideJsonSchemaForm(withRenderers({ name: 'stars', tester: rankWith(RANK.widget, hasWidget('stars')), component: Stars }));
 ```
 
-Note that not all JSON schema validation constructs are supported. Also, arrays and
-additional property objects do not propagate the information and the invalid value is undefined.
+Tester helpers: `rankWith`, `isKind`, `hasWidget`, `hasFormat`, `hasDynamicOptions`, `and`, `or`, `not`. Containers render children with `<jsf-field [node]="child" />`. `withVariantPicker(component)` replaces the oneOf/type picker.
 
-## Unsupported JSON Schema properties
+## Using the core without Angular
 
-We support JSON Schema Draft 6 with these exceptions:
+```ts
+import { FormEngine } from '@dashjoin/json-schema-form-core';
 
-* patternProperties: allows defining a property type depending on the property name. You can work around this using additionalProperties.
-* const: allows defining a value to be constant. Work around this using default and /or enum with a single option.
-* Combining schemas (oneOf, anyOf, not, allOf): this allows giving multiple options (schemas) for a property. These constructs make a lot of sense for validation but are hard to apply in the context of a form and therefore, they are not supported.
-* contains: specifies that an array must contain one instance of a given type. As with the schema combination constructs, this makes sense for validation for not for forms.
-
-## Referenced Schemas
-
-In order to foster reuse, schemas are often made available on the web. In this case, you can use JSON schema's $ref mechanism to have the browser load the schema as follows:
-
-```
-<lib-json-schema-form [schema]="{$ref:'https://raw.githubusercontent.com/riskine/ontology/master/schemas/core/profession.json'}">
+const engine = await FormEngine.create(schema, { value: {} });
+engine.subscribe(() => render(engine.root));        // FormNode tree: kind, label, value, errors, children, ...
+engine.setValue('/name', 'Ada');
+engine.addItem('/tags'); engine.selectVariant('/payment', groupId, 1);
+engine.valid; engine.errors;                        // [{ pointer, keyword, message, params, schemaLocation }]
 ```
 
-The URL can also be relative to the form's URL:
+## Development
 
-```
-<lib-json-schema-form [schema]="{$ref:'schema.json'}">
-```
-
-If you do not want the schema to be downloaded, you can also manually provide referenced schemas via the root schema:
-
-```
-{
-  ...
-  referenced: {
-    'http://example.org/': { $id: 'http://example.org/', ... },
-    'urn:myschema': { $id: 'urn:myschema', ... },
-  }
-}
+```bash
+npm install
+npm test               # core unit tests (set JSON_SCHEMA_TEST_SUITE=<path to a JSON-Schema-Test-Suite checkout> to also run the official suite)
+npm start              # builds the libraries and serves the demo at http://localhost:4200
+npm run build          # builds all packages into dist/
 ```
 
-## Structure of this repository
+## License
 
-The repository contains:
-
-* [The actual library code](https://github.com/dashjoin/json-schema-form/tree/master/projects/dashjoin/json-schema-form/src/lib)
-* [Sources of the online demo playground](https://github.com/dashjoin/json-schema-form/tree/master/src/app)
-
-## Contribute
-
-We welcome contributions. If you are interested in contributing to Dashjoin, let us know!
-You'll get to know an open-minded and motivated team working together to build the next generation platform.
-
-* [Join our Slack](https://join.slack.com/t/dashjoin/shared_invite/zt-1274qbzq9-mwxBq4WwSTJsITjrvYV4pA) and say hello
-* [Follow us](https://twitter.com/dashjoin) on Twitter
-* [Submit](https://github.com/dashjoin/json-schema-form/issues) your ideas by opening an issue with the enhancement label
-* [Help out](https://github.com/dashjoin/json-schema-form/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) by fixing "a good first issue"
+Apache 2.0
