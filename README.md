@@ -105,7 +105,7 @@ uiSchema = {
 | `hidden`, `readOnly` | Hide the field or make it read-only. |
 | `order` | Property order; `*` stands for all others. |
 | `groups` | `[{ label, fields: [...] }]` to group the properties of an object. |
-| `layout` | Container layout: `grid` (12 columns, see below), `horizontal`, `tabs`, `table`. Exposed as `data-layout`. |
+| `layout` | Container layout: `grid` (12 columns, see below), `horizontal`, `tabs`, `table`. Exposed as `data-layout`. On objects, `tabs` makes one tab per `groups` entry, or per property when there are no groups; `table` shows one row per property with the key in the first column, which suits maps (`additionalProperties` / `patternProperties`). |
 | `span`, `start` | Width (1–12 columns, optionally per breakpoint) and first column of a field in a `grid` container. |
 | `collapsible`, `collapsed` | Collapsible objects (`<details>` / expansion panel). |
 | `options` | Dynamic options (see below). |
@@ -192,7 +192,7 @@ npm install @dashjoin/json-schema-form-material @angular/material
 provideJsonSchemaForm(withMaterial())   // globally, or per form: [features]="[withMaterial()]"
 ```
 
-The Material package adds form fields, selects, autocompletes, chips, slide toggles, datepickers, expansion panels, tabs and table layouts for arrays. Anything it does not cover falls back to the HTML renderers.
+The Material package adds form fields, selects, autocompletes, chips, slide toggles, datepickers, expansion panels, and tabs and table layouts for arrays and maps (objects with user-defined keys, which can be added, renamed and removed). Anything it does not cover falls back to the HTML renderers.
 
 ## Custom renderers
 

@@ -219,6 +219,55 @@ const options: JsfFormOptions = {
 // <jsf-form [schema]="schema" [uiSchema]="uiSchema" [options]="options" />`,
   },
   {
+    name: 'Maps',
+    description: 'Objects whose keys the user chooses (additionalProperties / patternProperties). layout "table" shows one row per entry with the key in the first column; layout "tabs" shows one tab per entry. Keys can be added, renamed and removed. Tabs and tables come with the Material renderers; the HTML renderers list the entries and expose data-layout for your CSS.',
+    schema: {
+      title: 'Deployment',
+      type: 'object',
+      properties: {
+        translations: {
+          type: 'object',
+          title: 'Translations',
+          description: 'Keys are two-letter language codes.',
+          patternProperties: { '^[a-z]{2}$': { type: 'string' } },
+          additionalProperties: false,
+        },
+        environments: {
+          type: 'object',
+          title: 'Environments',
+          additionalProperties: {
+            type: 'object',
+            required: ['url'],
+            properties: { url: { type: 'string', format: 'uri', title: 'URL' }, replicas: { type: 'integer', minimum: 1, default: 1 } },
+          },
+        },
+        services: {
+          type: 'object',
+          title: 'Services',
+          additionalProperties: {
+            type: 'object',
+            properties: {
+              image: { type: 'string' },
+              port: { type: 'integer', minimum: 1, maximum: 65535 },
+              env: { type: 'object', title: 'Environment variables', additionalProperties: { type: 'string' } },
+            },
+          },
+        },
+      },
+    },
+    uiSchema: {
+      '/translations': { layout: 'table' },
+      '/environments': { layout: 'table' },
+      '/services': { layout: 'tabs' },
+      '/services/*/env': { layout: 'table' },
+    },
+    value: {
+      translations: { en: 'Hello', de: 'Hallo', fr: 'Bonjour' },
+      environments: { staging: { url: 'https://staging.example.com', replicas: 1 }, production: { url: 'https://example.com', replicas: 3 } },
+      services: { web: { image: 'nginx:1.27', port: 80, env: { TZ: 'UTC' } }, api: { image: 'example/api:2.0', port: 8080 } },
+    },
+  },
+  {
     name: 'Grid',
     description: 'A 12-column grid from the UI schema alone: layout "grid" on a container, span (1-12, or per breakpoint) and start on its fields. Breakpoints follow the width of the form, not the window: drag the slider to watch the fields reflow.',
     widthSlider: true,
