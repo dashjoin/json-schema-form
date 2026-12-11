@@ -2,6 +2,7 @@
  * Example styling for the *unstyled* HTML renderers of @dashjoin/json-schema-form.
  * The library ships no CSS: everything below is an example of what an app might do with the
  * jsf-* classes and data-* attributes. Scoped to .plain so the Material renderers are unaffected.
+ * The 12-column grid comes from the library's optional grid.css (see angular.json).
  */
 html, body { margin: 0; }
 body { font-family: Roboto, system-ui, sans-serif; }
@@ -40,3 +41,8 @@ body { font-family: Roboto, system-ui, sans-serif; }
 .plain [data-layout=table] .jsf-items { display: grid; gap: 8px; }
 .plain details.jsf-object { border: 1px solid #e2e2e2; border-radius: 8px; padding: 8px 12px; }
 .plain summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+.plain [data-layout=horizontal] > jsf-field { flex: 1 1 180px; }
+.plain [data-layout=table] .jsf-item fieldset { display: flex; flex-wrap: wrap; gap: 0 12px; border: none; padding: 0; }
+.plain [data-layout=table] .jsf-item fieldset > jsf-field { flex: 1 1 120px; }
+.plain .jsf-group { margin-bottom: 12px; }
+.plain .jsf-group > legend { font-size: 16px; }

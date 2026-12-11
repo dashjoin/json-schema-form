@@ -1,13 +1,20 @@
 {
   "name": "@dashjoin/json-schema-form",
   "version": "2.0.0",
-  "description": "Angular forms from JSON Schema (draft 4 – 2020-12). Unstyled by default; bring your own design system or use @dashjoin/json-schema-form-material.",
+  "description": "Angular forms from JSON Schema (draft 4 \u2013 2020-12). Unstyled by default; bring your own design system or use @dashjoin/json-schema-form-material.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dashjoin/json-schema-form"
   },
-  "keywords": ["json-schema", "angular", "form", "form-builder", "2020-12", "headless"],
+  "keywords": [
+    "json-schema",
+    "angular",
+    "form",
+    "form-builder",
+    "2020-12",
+    "headless"
+  ],
   "peerDependencies": {
     "@angular/common": "^22.3.0",
     "@angular/core": "^22.3.0"
@@ -16,8 +23,11 @@
     "@dashjoin/json-schema-form-core": "^2.0.0",
     "tslib": "^2.3.0"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
-    ".": "./src/public-api.ts"
+    ".": "./src/public-api.ts",
+    "./grid.css": "./grid.css"
   }
 }

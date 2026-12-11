@@ -119,7 +119,8 @@ export function createConfig(base: JsfConfig | undefined, features: JsfFeature[]
  * )
  * ```
  *
- * Without any `withRenderers`, the unstyled HTML renderers are used.
+ * The unstyled HTML renderers are always registered first. Renderers added with `withRenderers`
+ * replace one of the same name, or win where their tester ranks higher (on ties, the later one wins).
  */
 export function provideJsonSchemaForm(...features: JsfFeature[]): EnvironmentProviders {
   return makeEnvironmentProviders([jsfConfigProvider(features)]);

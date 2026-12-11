@@ -1,0 +1,43 @@
+/*
+ * Optional 12-column grid for @dashjoin/json-schema-form.
+ *
+ *   @import '@dashjoin/json-schema-form/grid.css';
+ *
+ * Containers with `ui.layout: "grid"` become 12-column grids. Fields set their width with `ui.span`
+ * (1-12, or per breakpoint: { base, sm, md, lg, xl }) and their first column with `ui.start`.
+ * The renderers only set CSS variables (--jsf-span, --jsf-span-sm … --jsf-span-xl, --jsf-start);
+ * this file is one way to use them.
+ *
+ * Breakpoints use the width of the grid container (container queries), not the viewport, so forms
+ * in dialogs or side panels behave as expected: sm ≥ 400px, md ≥ 560px, lg ≥ 720px, xl ≥ 960px.
+ * Change the gap with --jsf-grid-gap.
+ */
+[data-layout="grid"] {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--jsf-grid-gap, 0 16px);
+  container-type: inline-size;
+  /* children that set no span (labels, messages, buttons, fields without ui.span) are full width */
+  --jsf-span: 12;
+  --jsf-span-sm: 12;
+  --jsf-span-md: 12;
+  --jsf-span-lg: 12;
+  --jsf-span-xl: 12;
+  --jsf-start: auto;
+}
+[data-layout="grid"] > * {
+  grid-column: var(--jsf-start) / span var(--jsf-span);
+  min-width: 0;
+}
+@container (min-width: 400px) {
+  [data-layout="grid"] > * { grid-column: var(--jsf-start) / span var(--jsf-span-sm); }
+}
+@container (min-width: 560px) {
+  [data-layout="grid"] > * { grid-column: var(--jsf-start) / span var(--jsf-span-md); }
+}
+@container (min-width: 720px) {
+  [data-layout="grid"] > * { grid-column: var(--jsf-start) / span var(--jsf-span-lg); }
+}
+@container (min-width: 960px) {
+  [data-layout="grid"] > * { grid-column: var(--jsf-start) / span var(--jsf-span-xl); }
+}

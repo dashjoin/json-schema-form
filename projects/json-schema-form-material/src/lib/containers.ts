@@ -17,7 +17,17 @@ const CONTAINER_STYLES = `
   .fields { display: flex; flex-direction: column; gap: 0 16px; }
   .fields[data-layout=horizontal] { flex-direction: row; flex-wrap: wrap; }
   .fields[data-layout=horizontal] > * { flex: 1 1 200px; }
-  .fields[data-layout=grid] { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  /* 12-column grid, same variables and breakpoints as @dashjoin/json-schema-form/grid.css */
+  .fields[data-layout=grid] {
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--jsf-grid-gap, 0 16px);
+    container-type: inline-size;
+    --jsf-span: 12; --jsf-span-sm: 12; --jsf-span-md: 12; --jsf-span-lg: 12; --jsf-span-xl: 12; --jsf-start: auto;
+  }
+  .fields[data-layout=grid] > * { grid-column: var(--jsf-start) / span var(--jsf-span); min-width: 0; }
+  @container (min-width: 400px) { .fields[data-layout=grid] > * { grid-column: var(--jsf-start) / span var(--jsf-span-sm); } }
+  @container (min-width: 560px) { .fields[data-layout=grid] > * { grid-column: var(--jsf-start) / span var(--jsf-span-md); } }
+  @container (min-width: 720px) { .fields[data-layout=grid] > * { grid-column: var(--jsf-start) / span var(--jsf-span-lg); } }
+  @container (min-width: 960px) { .fields[data-layout=grid] > * { grid-column: var(--jsf-start) / span var(--jsf-span-xl); } }
   .row { display: flex; align-items: flex-start; gap: 8px; }
   .row > :first-child { flex: 1; min-width: 0; }
   .actions { display: flex; padding-top: 8px; }
@@ -30,14 +40,14 @@ const CONTAINER_STYLES = `
 
 /**
  * Objects. `ui.collapsible` uses an expansion panel; `ui.layout`: `vertical` (default),
- * `horizontal`, `grid`, or `tabs` (one tab per `ui.groups` entry).
+ * `horizontal`, `grid` (12 columns, sized with `ui.span`), or `tabs` (one tab per `ui.groups` entry).
  */
 @Component({
   selector: 'jsf-mat-object',
   imports: [JsfField, MatExpansionModule, MatTabsModule, MatButtonModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet],
   template: `
-    <ng-template #fields let-children>
-      <div class="fields" [attr.data-layout]="node().ui.layout ?? null">
+    <ng-template #fields let-children let-layout="layout">
+      <div class="fields" [attr.data-layout]="layout ?? null">
         @for (child of children; track child.pointer) {
           @if (child.additional && !node().readOnly) {
             <div class="row">
@@ -66,7 +76,7 @@ const CONTAINER_STYLES = `
         <mat-tab-group>
           @for (section of sections(); track $index) {
             <mat-tab [label]="section.group?.label ?? '…'">
-              <ng-container [ngTemplateOutlet]="fields" [ngTemplateOutletContext]="{ $implicit: section.children }" />
+              <ng-container [ngTemplateOutlet]="fields" [ngTemplateOutletContext]="{ $implicit: section.children, layout: section.group?.ui?.layout }" />
             </mat-tab>
           }
         </mat-tab-group>
@@ -75,7 +85,7 @@ const CONTAINER_STYLES = `
           @if (section.group?.label) {
             <div class="title">{{ section.group?.label }}</div>
           }
-          <ng-container [ngTemplateOutlet]="fields" [ngTemplateOutletContext]="{ $implicit: section.children }" />
+          <ng-container [ngTemplateOutlet]="fields" [ngTemplateOutletContext]="{ $implicit: section.children, layout: section.group ? section.group.ui?.layout : node().ui.layout }" />
         }
       }
       @if (node().canAdd) {

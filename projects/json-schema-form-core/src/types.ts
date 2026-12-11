@@ -46,8 +46,19 @@ export interface UiOptions {
   order?: string[];
   /** Groups properties into sections (fieldsets / tabs / columns, as the renderer sees fit). */
   groups?: UiGroup[];
-  /** Container layout hint, interpreted by the renderer (e.g. `vertical`, `horizontal`, `grid`, `tabs`, `table`). */
+  /**
+   * Container layout hint, interpreted by the renderer (e.g. `vertical`, `horizontal`, `grid`, `tabs`, `table`).
+   * `grid` is a 12-column grid whose children are sized with {@link UiOptions.span}.
+   */
   layout?: string;
+  /**
+   * Width of this field in a `grid` container: 1–12 columns, or per container breakpoint, e.g.
+   * `{ base: 12, md: 6 }`. Breakpoints refer to the width of the form container, not the viewport.
+   * Defaults to 12 (full width). Larger breakpoints fall back to smaller ones.
+   */
+  span?: number | UiSpan;
+  /** Column (1–12) this field starts in, in a `grid` container. `1` starts a new row. */
+  start?: number;
   /** Whether a container can be collapsed, and whether it starts collapsed. */
   collapsible?: boolean;
   collapsed?: boolean;
@@ -64,6 +75,15 @@ export interface UiOptions {
   class?: string;
   attrs?: Record<string, string>;
   [rendererSpecific: string]: unknown;
+}
+
+/** Responsive column spans. Container widths: `sm` ≥ 400px, `md` ≥ 560px, `lg` ≥ 720px, `xl` ≥ 960px. */
+export interface UiSpan {
+  base?: number;
+  sm?: number;
+  md?: number;
+  lg?: number;
+  xl?: number;
 }
 
 export interface UiGroup {

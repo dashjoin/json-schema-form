@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "build:core": "tsc -p projects/json-schema-form-core/tsconfig.build.json && cp projects/json-schema-form-core/package.json projects/json-schema-form-core/README.md dist/json-schema-form-core/",
-    "build:libs": "npm run build:core && ng build json-schema-form && ng build json-schema-form-material",
+    "build:libs": "npm run build:core && ng build json-schema-form && ng build json-schema-form-material && cp projects/json-schema-form/grid.css dist/json-schema-form/",
     "build": "npm run build:libs && ng build demo",
     "start": "npm run build:libs && ng serve demo",
     "test": "vitest run --root projects/json-schema-form-core",

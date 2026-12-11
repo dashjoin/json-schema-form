@@ -2,8 +2,9 @@
   <h1>json-schema-form</h1>
   <nav aria-label="Examples">
     @for (ex of examples; track ex.name; let i = $index) {
-      <button type="button" [attr.aria-current]="i === index() ? 'page' : null" (click)="select(i)">{{ ex.name }}</button>
+      <button type="button" [attr.aria-current]="!playground() && i === index() ? 'page' : null" (click)="select(i)">{{ ex.name }}</button>
     }
+    <button type="button" class="playground-button" [attr.aria-current]="playground() ? 'page' : null" (click)="openPlayground()">✎ Playground</button>
   </nav>
   <label class="look">
     Renderers
@@ -16,10 +17,47 @@
 
 <main>
   <section class="form" [class.plain]="look() === 'plain'">
-    <p class="description">{{ example().description }}</p>
+    @if (playground()) {
+      <div class="description">
+        <p>
+          Write your own JSON Schema and UI schema on the right; the form updates as you type.
+          This demo registers the options sources <code>countries</code>, <code>cities</code> and <code>languages</code>,
+          the compute function <code>total</code> and the widget <code>cards</code>, so you can use them too.
+        </p>
+        <div class="playground-actions">
+          <label>
+            Start from
+            <select #start (change)="startFrom(start.value); start.value = '-'">
+              <option value="-" selected disabled>choose…</option>
+              <option value="">Empty form</option>
+              @for (ex of examples; track ex.name) {
+                <option [value]="ex.name">{{ ex.name }}</option>
+              }
+            </select>
+          </label>
+          <button type="button" (click)="copyLink()">{{ copied() ? 'Link copied' : 'Copy share link' }}</button>
+        </div>
+      </div>
+    } @else {
+      <p class="description">
+        {{ example().description }}
+        @if (example().code) {
+          <button type="button" class="link" (click)="tab.set('code')">See the JavaScript the app registers.</button>
+        }
+        {{ ' ' }}<button type="button" class="link" (click)="openPlayground(example())">Edit in the playground.</button>
+      </p>
+    }
+    @if (slider()) {
+      <label class="width-slider">
+        Form width
+        <input type="range" min="280" max="1000" step="10" [value]="formWidth()" (input)="formWidth.set(+$any($event.target).value)" />
+        <output>{{ measuredWidth() }}px → <code>{{ breakpoint() }}</code> spans</output>
+      </label>
+    }
     <jsf-form
-      [schema]="example().schema"
-      [uiSchema]="example().uiSchema"
+      [style.max-width.px]="slider() ? formWidth() : null"
+      [schema]="schema()"
+      [uiSchema]="uiSchema()"
       [options]="options"
       [features]="features()"
       [(value)]="value"
@@ -37,6 +75,9 @@
       <button role="tab" [attr.aria-selected]="tab() === 'value'" (click)="tab.set('value')">Value</button>
       <button role="tab" [attr.aria-selected]="tab() === 'schema'" (click)="tab.set('schema')">Schema</button>
       <button role="tab" [attr.aria-selected]="tab() === 'ui'" (click)="tab.set('ui')">UI schema</button>
+      @if (code()) {
+        <button role="tab" [attr.aria-selected]="tab() === 'code'" (click)="tab.set('code')">Code</button>
+      }
     </div>
     @switch (tab()) {
       @case ('value') {
@@ -47,10 +88,29 @@
         }
       }
       @case ('schema') {
-        <pre>{{ example().schema | json }}</pre>
+        @if (playground()) {
+          <textarea class="editor" spellcheck="false" aria-label="JSON Schema" [class.invalid]="pg.schemaError()"
+            [value]="pg.schemaText()" (input)="pg.edit('schema', $any($event.target).value)" (keydown)="indentOnTab($event)"></textarea>
+          @if (pg.schemaError(); as error) {
+            <p class="editor-error" role="alert">{{ error }} (the form shows the last valid schema)</p>
+          }
+        } @else {
+          <pre>{{ example().schema | json }}</pre>
+        }
       }
       @case ('ui') {
-        <pre>{{ (example().uiSchema ?? {}) | json }}</pre>
+        @if (playground()) {
+          <textarea class="editor" spellcheck="false" aria-label="UI schema" [class.invalid]="pg.uiError()"
+            [value]="pg.uiText()" (input)="pg.edit('ui', $any($event.target).value)" (keydown)="indentOnTab($event)"></textarea>
+          @if (pg.uiError(); as error) {
+            <p class="editor-error" role="alert">{{ error }} (the form shows the last valid UI schema)</p>
+          }
+        } @else {
+          <pre>{{ (example().uiSchema ?? {}) | json }}</pre>
+        }
+      }
+      @case ('code') {
+        <pre class="code">{{ code() }}</pre>
       }
     }
   </section>

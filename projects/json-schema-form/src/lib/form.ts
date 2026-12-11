@@ -58,7 +58,9 @@ export class JsonSchemaForm {
   readonly engine = computed(() => this.context.engine());
   private readonly config = computed(() => {
     const config = createConfig(this.injected, this.features());
-    if (!config.renderers.length) config.renderers = [...htmlRenderers];
+    // The HTML renderers are always the base; registered renderers outrank them or replace them by name.
+    const names = new Set(config.renderers.map((r) => r.name));
+    config.renderers = [...htmlRenderers.filter((r) => !names.has(r.name)), ...config.renderers];
     return config;
   });
   private published = false;

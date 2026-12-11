@@ -103,12 +103,38 @@ uiSchema = {
 | `hidden`, `readOnly` | Hide the field or make it read-only. |
 | `order` | Property order; `*` stands for all others. |
 | `groups` | `[{ label, fields: [...] }]` to group the properties of an object. |
-| `layout` | Renderer-specific, e.g. `horizontal`, `grid`, `tabs`, `table`. Exposed as `data-layout`. |
+| `layout` | Container layout: `grid` (12 columns, see below), `horizontal`, `tabs`, `table`. Exposed as `data-layout`. |
+| `span`, `start` | Width (1–12 columns, optionally per breakpoint) and first column of a field in a `grid` container. |
 | `collapsible`, `collapsed` | Collapsible objects (`<details>` / expansion panel). |
 | `options` | Dynamic options (see below). |
 | `compute` | Name of a registered function that computes the value (see below). |
 | `errorMessage` | Replaces all validation messages of this field. |
 | `class`, `attrs` | Extra CSS classes and attributes on the field host. |
+
+## 12-column grid
+
+```ts
+uiSchema = {
+  '/address':         { layout: 'grid' },
+  '/address/street':  { span: { base: 9, md: 10 } },
+  '/address/number':  { span: { base: 3, md: 2 } },
+  '/address/city':    { span: { base: 12, md: 6 } },
+  '/address/country': { span: { base: 12, md: 6 } },
+  '/address/note':    { span: 8, start: 1 },          // start: 1 begins a new row
+};
+```
+
+* `span` is 1–12, or an object with `base`, `sm`, `md`, `lg` and `xl`. Larger breakpoints fall back to smaller ones, and fields without a `span` are full width.
+* **Breakpoints refer to the width of the grid container**, not the viewport: `sm` ≥ 400px, `md` ≥ 560px, `lg` ≥ 720px, `xl` ≥ 960px. A form in a narrow dialog stacks even on a wide screen.
+* The HTML renderers only set CSS variables (`--jsf-span`, `--jsf-span-sm` … `--jsf-span-xl`, `--jsf-start`). The optional stylesheet turns them into a grid:
+
+  ```css
+  @import '@dashjoin/json-schema-form/grid.css';
+  ```
+
+  Or add `node_modules/@dashjoin/json-schema-form/grid.css` to `styles` in `angular.json`. It is about 30 lines; copy it if you want other breakpoints. Change the gap with `--jsf-grid-gap`.
+* The Material renderers include the same grid; no import is needed.
+* Tailwind or Bootstrap users can map the variables in their own CSS. Writing their class names into `ui.class` also works, but only if the classes are in your build: Tailwind only generates classes it finds in your source files, so classes in UI schemas loaded at runtime do nothing unless you safelist them.
 
 ## Options
 
@@ -179,6 +205,8 @@ class Stars extends JsfControl {}
 
 provideJsonSchemaForm(withRenderers({ name: 'stars', tester: rankWith(RANK.widget, hasWidget('stars')), component: Stars }));
 ```
+
+The HTML renderers are always registered underneath, so a custom renderer only has to cover what it changes. A renderer with the same `name` as a built-in one (for example `array`) replaces it everywhere. The demo's **Layouts** example shows a complete custom array renderer, [card-array.ts](projects/demo/src/app/card-array.ts).
 
 Tester helpers: `rankWith`, `isKind`, `hasWidget`, `hasFormat`, `hasDynamicOptions`, `and`, `or`, `not`. Containers render children with `<jsf-field [node]="child" />`. `withVariantPicker(component)` replaces the oneOf/type picker.
 

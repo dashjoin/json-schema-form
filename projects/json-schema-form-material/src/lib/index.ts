@@ -1,4 +1,4 @@
-import { and, hasFormat, hasWidget, htmlRenderers, isKind, not, or, rankWith, withRenderers, withVariantPicker, type JsfFeature, type JsfRenderer } from '@dashjoin/json-schema-form';
+import { and, hasFormat, hasWidget, isKind, not, or, rankWith, withRenderers, withVariantPicker, type JsfFeature, type JsfRenderer } from '@dashjoin/json-schema-form';
 import { MatAutocompleteRenderer, MatCheckboxesRenderer, MatChipsRenderer, MatRadioRenderer, MatSelectRenderer } from './choices';
 import { MatArray, MatObject, MatVariantPicker } from './containers';
 import { MatBoolean, MatDateInput, MatNumberInput, MatStringInput, MatTextarea } from './inputs';
@@ -32,7 +32,7 @@ export const materialRenderers: JsfRenderer[] = [
 
 /** Angular Material look: `provideJsonSchemaForm(withMaterial())`. Includes the HTML renderers as fallback. */
 export function withMaterial(): JsfFeature {
-  const renderers = withRenderers(htmlRenderers, materialRenderers);
+  const renderers = withRenderers(materialRenderers);
   const picker = withVariantPicker(MatVariantPicker);
   return {
     apply(config) {

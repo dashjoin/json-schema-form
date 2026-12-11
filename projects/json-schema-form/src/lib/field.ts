@@ -1,6 +1,6 @@
 import { NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, Renderer2 } from '@angular/core';
-import type { FormNode, JsonType } from '@dashjoin/json-schema-form-core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, Renderer2, RendererStyleFlags2 } from '@angular/core';
+import type { FormNode, JsonType, UiOptions, UiSpan } from '@dashjoin/json-schema-form-core';
 import { JsfControl } from './control';
 import { JsfFormContext } from './form-context';
 
@@ -33,6 +33,29 @@ export class JsfVariantPicker extends JsfControl {
   pickType(event: Event): void {
     this.context.selectType(this.node().pointer, (event.target as HTMLSelectElement).value as JsonType);
   }
+}
+
+const BREAKPOINTS = ['sm', 'md', 'lg', 'xl'] as const;
+const columns = (n: unknown) => String(Math.min(12, Math.max(1, Math.round(Number(n) || 12))));
+
+/**
+ * CSS variables for the 12-column grid (see `grid.css`): `--jsf-span`, `--jsf-span-sm` … `--jsf-span-xl`
+ * and `--jsf-start`. Larger breakpoints are resolved from smaller ones here, so CSS needs no fallbacks.
+ * Only set when the UI schema says so; grid containers reset them for everything else.
+ */
+export function gridVariables(ui: UiOptions): Record<string, string> {
+  const vars: Record<string, string> = {};
+  if (ui.span !== undefined && ui.span !== null) {
+    const span: UiSpan = typeof ui.span === 'object' ? ui.span : { base: ui.span };
+    let current = columns(span.base ?? 12);
+    vars['--jsf-span'] = current;
+    for (const bp of BREAKPOINTS) {
+      if (span[bp] !== undefined) current = columns(span[bp]);
+      vars[`--jsf-span-${bp}`] = current;
+    }
+  }
+  if (ui.start !== undefined && ui.start !== null) vars['--jsf-start'] = columns(ui.start);
+  return vars;
 }
 
 /**
@@ -77,6 +100,7 @@ export class JsfField {
     const renderer = inject(Renderer2);
     let classes: string[] = [];
     let attrs: string[] = [];
+    let styles: string[] = [];
     // `ui.class` and `ui.attrs` are applied to the field element
     effect(() => {
       const ui = this.node().ui;
@@ -86,6 +110,13 @@ export class JsfField {
       attrs = Object.keys(ui.attrs ?? {});
       for (const c of classes) renderer.addClass(element, c);
       for (const [name, value] of Object.entries(ui.attrs ?? {})) renderer.setAttribute(element, name, value);
+    });
+    // `ui.span` and `ui.start` become CSS variables for grid containers
+    effect(() => {
+      const vars = gridVariables(this.node().ui);
+      for (const s of styles) renderer.removeStyle(element, s, RendererStyleFlags2.DashCase);
+      styles = Object.keys(vars);
+      for (const [name, value] of Object.entries(vars)) renderer.setStyle(element, name, value, RendererStyleFlags2.DashCase);
     });
   }
 }
