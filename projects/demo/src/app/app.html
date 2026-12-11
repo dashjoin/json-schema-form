@@ -64,7 +64,7 @@
       [schema]="schema()"
       [uiSchema]="uiSchema()"
       [options]="options"
-      [features]="features()"
+      [features]="editorFeatures()"
       [(value)]="value"
       (validChange)="valid.set($event)"
       (errorsChange)="errors.set($event)"
@@ -77,7 +77,10 @@
 
   <section class="inspect">
     <div role="tablist">
-      <button role="tab" [attr.aria-selected]="tab() === 'value'" (click)="tab.set('value')">Value</button>
+      @if (preview()) {
+        <button role="tab" [attr.aria-selected]="tab() === 'preview'" (click)="tab.set('preview')">Preview</button>
+      }
+      <button role="tab" [attr.aria-selected]="tab() === 'value'" (click)="tab.set('value')">{{ preview() ? 'Generated schema' : 'Value' }}</button>
       <button role="tab" [attr.aria-selected]="tab() === 'schema'" (click)="tab.set('schema')">Schema</button>
       <button role="tab" [attr.aria-selected]="tab() === 'ui'" (click)="tab.set('ui')">UI schema</button>
       @if (code()) {
@@ -116,6 +119,15 @@
       }
       @case ('code') {
         <pre class="code">{{ code() }}</pre>
+      }
+      @case ('preview') {
+        <div class="preview" [class.plain]="look() === 'plain'">
+          <jsf-form [schema]="previewSchema()" [features]="features()" [(value)]="previewValue" />
+        </div>
+        <p class="preview-actions">
+          <button type="button" class="link" (click)="tab.set('value')">See the generated schema.</button>
+          {{ ' ' }}<button type="button" class="link" (click)="previewInPlayground()">Open it in the playground.</button>
+        </p>
       }
     }
   </section>

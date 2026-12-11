@@ -1,6 +1,6 @@
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { JsonSchemaForm, staticOptions, withRenderers, type JsfFeature, type JsfFormOptions, type ValidationError } from '@dashjoin/json-schema-form';
+import { JsonSchemaForm, staticOptions, withRenderers, withTexts, type JsfFeature, type JsfFormOptions, type JsonSchema, type ValidationError } from '@dashjoin/json-schema-form';
 import { withMaterial } from '@dashjoin/json-schema-form-material';
 import { cardArrayRenderer } from './card-array';
 import { examples, type Example } from './examples';
@@ -12,6 +12,7 @@ const CITIES: Record<string, string[]> = {
   us: ['New York', 'Chicago', 'San Francisco'],
 };
 const LANGUAGES = ['English', 'German', 'French', 'Spanish', 'Italian', 'Portuguese', 'Dutch', 'Polish', 'Japanese', 'Chinese'];
+const isSchema = (value: unknown) => typeof value === 'boolean' || (typeof value === 'object' && value !== null && !Array.isArray(value));
 const delay = <T,>(value: T) => new Promise<T>((resolve) => setTimeout(() => resolve(value), 300));
 
 @Component({
@@ -38,10 +39,16 @@ export class App {
     ...(this.look() === 'material' ? [withMaterial()] : []),
     withRenderers(cardArrayRenderer),
   ]);
+  /** The schema editor names its oneOf picker "Type", since each option is a type. */
+  readonly editorFeatures = computed<JsfFeature[]>(() => (this.preview() ? [...this.features(), withTexts({ chooseOption: 'Type' })] : this.features()));
   readonly value = signal<unknown>(this.examples[0].value);
   readonly valid = signal(false);
   readonly errors = signal<readonly ValidationError[]>([]);
-  readonly tab = signal<'value' | 'schema' | 'ui' | 'code'>('value');
+  readonly tab = signal<'value' | 'schema' | 'ui' | 'code' | 'preview'>('value');
+  /** The Schema editor example: its value is a schema, rendered in the "Preview" tab. */
+  readonly preview = computed(() => !this.playground() && !!this.example().preview);
+  readonly previewSchema = computed(() => (this.preview() && isSchema(this.value()) ? (this.value() as JsonSchema) : true));
+  readonly previewValue = signal<unknown>(undefined);
   readonly form = viewChild(JsonSchemaForm);
 
   /** Width slider of the Grid example; the label shows the measured width and the active breakpoint. */
@@ -64,6 +71,7 @@ export class App {
       ]),
       cities: { load: ({ deps }) => delay((CITIES[String(deps['country'])] ?? []).map((c) => ({ value: c, label: c }))) },
       languages: { load: ({ query }) => delay(LANGUAGES.filter((l) => l.toLowerCase().includes((query ?? '').toLowerCase())).map((l) => ({ value: l, label: l }))) },
+      propertyNames: { load: ({ deps }) => Object.keys((deps['properties'] as object | undefined) ?? {}).map((name) => ({ value: name, label: name })) },
     },
     functions: {
       total: ({ get }) => Math.round(Number(get('1/price') ?? 0) * Number(get('1/quantity') ?? 0) * 100) / 100,
@@ -85,14 +93,39 @@ export class App {
       this.value.set(shared.value);
       this.playground.set(true);
       this.tab.set('schema');
+    } else {
+      this.openRoute();
     }
+    const onHash = () => this.openRoute();
+    addEventListener('hashchange', onHash);
+    inject(DestroyRef).onDestroy(() => removeEventListener('hashchange', onHash));
+  }
+
+  /** `#/schema` (and other example routes) open that example. */
+  private openRoute(): void {
+    const route = location.hash.match(/^#\/([\w-]+)/)?.[1];
+    const index = this.examples.findIndex((e) => e.route === route);
+    if (index >= 0 && (this.playground() || index !== this.index())) this.select(index);
   }
 
   select(index: number): void {
+    const example = this.examples[index];
     this.playground.set(false);
     this.index.set(index);
-    this.value.set(this.examples[index].value);
-    this.tab.set(this.examples[index].code ? 'code' : 'value');
+    this.value.set(example.value);
+    this.previewValue.set(undefined);
+    this.tab.set(example.preview ? 'preview' : example.code ? 'code' : 'value');
+    const hash = example.route ? `#/${example.route}` : '';
+    if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname + location.search);
+  }
+
+  /** Opens the schema built in the Schema editor in the playground. */
+  previewInPlayground(): void {
+    this.pg.load({ schema: this.previewSchema() });
+    this.value.set(this.previewValue());
+    this.playground.set(true);
+    this.tab.set('schema');
+    history.replaceState(null, '', location.pathname + location.search);
   }
 
   /** Opens the playground, starting from an example (keeping its current value) or from scratch. */
@@ -105,6 +138,7 @@ export class App {
     }
     this.playground.set(true);
     this.tab.set('schema');
+    if (location.hash.startsWith('#/')) history.replaceState(null, '', location.pathname + location.search);
   }
 
   startFrom(name: string): void {
