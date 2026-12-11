@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -30,6 +30,10 @@ const CONTAINER_STYLES = `
   @container (min-width: 960px) { .fields[data-layout=grid] > * { grid-column: var(--jsf-start) / span var(--jsf-span-xl); } }
   .row { display: flex; align-items: flex-start; gap: 8px; }
   .row > :first-child { flex: 1; min-width: 0; }
+  .row > .key { flex: 0 1 200px; }
+  .row > jsf-field { flex: 1; min-width: 0; }
+  td > div.key { padding-top: 16px; }
+  td mat-form-field.key { width: 100%; }
   .actions { display: flex; padding-top: 8px; }
   fieldset { border: none; margin: 0; padding: 0; min-width: 0; }
   table { border-collapse: collapse; width: 100%; }
@@ -38,9 +42,42 @@ const CONTAINER_STYLES = `
   td:last-child { width: 1%; white-space: nowrap; }
 `;
 
+/** A node shown without its own label (a tab heading or table header already names it). */
+function unlabelled(node: FormNode): FormNode {
+  return { ...node, ui: { ...node.ui, label: false as const }, label: undefined };
+}
+
+/** Table columns: the union of the rows' property names, or `undefined` (one value column) when a row is not an object. */
+function tableColumns(rows: FormNode[]): string[] | undefined {
+  if (!rows.every((r) => r.kind === 'object')) return undefined;
+  const names: string[] = [];
+  for (const row of rows) for (const c of row.children ?? []) if (!names.includes(String(c.key))) names.push(String(c.key));
+  return names;
+}
+
+/** Cells of one table row: the row's property nodes in column order (or the row itself as the only cell). */
+function tableCells(row: FormNode, columns: string[] | undefined): (FormNode | undefined)[] {
+  if (!columns) return [unlabelled(row)];
+  return columns.map((column) => {
+    const cell = row.children?.find((c) => c.key === column);
+    return cell && unlabelled(cell);
+  });
+}
+
+function columnLabel(rows: FormNode[], column: string): string {
+  for (const row of rows) {
+    const cell = row.children?.find((c) => c.key === column);
+    if (cell?.label) return cell.label;
+  }
+  return column;
+}
+
 /**
  * Objects. `ui.collapsible` uses an expansion panel; `ui.layout`: `vertical` (default),
- * `horizontal`, `grid` (12 columns, sized with `ui.span`), or `tabs` (one tab per `ui.groups` entry).
+ * `horizontal`, `grid` (12 columns, sized with `ui.span`), `tabs` (one tab per `ui.groups` entry,
+ * or per property when there are no groups), or `table` (one row per property, the key in the
+ * first column; meant for maps, i.e. `additionalProperties` / `patternProperties`).
+ * Additional properties can be added, renamed and removed.
  */
 @Component({
   selector: 'jsf-mat-object',
@@ -51,16 +88,32 @@ const CONTAINER_STYLES = `
         @for (child of children; track child.pointer) {
           @if (child.additional && !node().readOnly) {
             <div class="row">
+              <ng-container [ngTemplateOutlet]="key" [ngTemplateOutletContext]="{ $implicit: child }" />
               <jsf-field [node]="child" />
-              <div class="actions">
-                <button mat-icon-button type="button" [attr.aria-label]="texts().remove" (click)="remove(child)">✕</button>
-              </div>
+              <ng-container [ngTemplateOutlet]="removeButton" [ngTemplateOutletContext]="{ $implicit: child }" />
             </div>
           } @else {
             <jsf-field [node]="child" />
           }
         }
       </div>
+    </ng-template>
+
+    <ng-template #key let-child let-inTable="inTable">
+      <mat-form-field class="key">
+        @if (!inTable) {
+          <mat-label>{{ texts().propertyName }}</mat-label>
+        }
+        <input matInput [value]="child.key" [attr.aria-label]="texts().propertyName" (change)="rename(child, $event)" />
+      </mat-form-field>
+    </ng-template>
+
+    <ng-template #removeButton let-child>
+      @if (child.removable) {
+        <div class="actions">
+          <button mat-icon-button type="button" [attr.aria-label]="texts().remove" (click)="remove(child)">✕</button>
+        </div>
+      }
     </ng-template>
 
     <ng-template #body>
@@ -72,7 +125,7 @@ const CONTAINER_STYLES = `
           <div class="error" role="alert">{{ error.message }}</div>
         }
       }
-      @if (node().ui.layout === 'tabs' && sections().length > 1) {
+      @if (layout() === 'group-tabs') {
         <mat-tab-group>
           @for (section of sections(); track $index) {
             <mat-tab [label]="section.group?.label ?? '…'">
@@ -80,6 +133,65 @@ const CONTAINER_STYLES = `
             </mat-tab>
           }
         </mat-tab-group>
+      } @else if (layout() === 'tabs') {
+        <mat-tab-group [selectedIndex]="selected()" (selectedIndexChange)="selected.set($event)">
+          @for (child of node().children; track child.pointer) {
+            <mat-tab [label]="propertyLabel(child)">
+              @if (child.additional && !node().readOnly) {
+                <div class="row">
+                  <ng-container [ngTemplateOutlet]="key" [ngTemplateOutletContext]="{ $implicit: child }" />
+                  <ng-container [ngTemplateOutlet]="removeButton" [ngTemplateOutletContext]="{ $implicit: child }" />
+                </div>
+                <jsf-field [node]="unlabelled(child)" />
+              } @else {
+                <jsf-field [node]="child" />
+              }
+            </mat-tab>
+          }
+        </mat-tab-group>
+      } @else if (layout() === 'table') {
+        @if (rows().length) {
+          <table>
+            <thead>
+              <tr>
+                <th>{{ texts().propertyName }}</th>
+                @if (columns(); as columns) {
+                  @for (column of columns; track column) {
+                    <th>{{ columnLabel(column) }}</th>
+                  }
+                } @else {
+                  <th>{{ texts().value }}</th>
+                }
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.node.pointer) {
+                <tr>
+                  <td>
+                    @if (row.node.additional && !node().readOnly) {
+                      <ng-container [ngTemplateOutlet]="key" [ngTemplateOutletContext]="{ $implicit: row.node, inTable: true }" />
+                    } @else {
+                      <div class="key">{{ propertyLabel(row.node) }}</div>
+                    }
+                  </td>
+                  @for (cellNode of row.cells; track $index) {
+                    <td>
+                      @if (cellNode) {
+                        <jsf-field [node]="cellNode" />
+                      }
+                    </td>
+                  }
+                  <td>
+                    @if (row.node.additional && !node().readOnly) {
+                      <ng-container [ngTemplateOutlet]="removeButton" [ngTemplateOutletContext]="{ $implicit: row.node }" />
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
       } @else {
         @for (section of sections(); track $index) {
           @if (section.group?.label) {
@@ -124,15 +236,57 @@ const CONTAINER_STYLES = `
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MatObject extends JsfControl {
+  protected readonly unlabelled = unlabelled;
   readonly sections = computed(() => groupChildren(this.node()));
   readonly addError = signal<string | undefined>(undefined);
+  readonly selected = signal(0);
+  /** A property just added: its tab is selected once it shows up in the node. */
+  private readonly added = signal<string | undefined>(undefined);
+
+  /** `group-tabs` (tabs per `ui.groups` entry), `tabs` (per property), `table`, or the plain field list. */
+  readonly layout = computed(() => {
+    const layout = this.node().ui.layout;
+    if (layout === 'tabs') return this.node().ui.groups?.length ? (this.sections().length > 1 ? 'group-tabs' : 'fields') : 'tabs';
+    if (layout === 'table' && !this.node().ui.groups?.length) return 'table';
+    return 'fields';
+  });
+  readonly columns = computed(() => tableColumns(this.node().children ?? []));
+  readonly rows = computed(() => (this.node().children ?? []).map((node) => ({ node, cells: tableCells(node, this.columns()) })));
+
+  constructor() {
+    super();
+    effect(() => {
+      const name = this.added();
+      const index = name === undefined ? -1 : (this.node().children?.findIndex((c) => c.key === name) ?? -1);
+      if (index < 0) return;
+      this.selected.set(index);
+      this.added.set(undefined);
+    });
+  }
+
+  columnLabel(column: string): string {
+    return columnLabel(this.node().children ?? [], column);
+  }
+
+  /** Tab heading / table key: the property name for additional properties, else the label. */
+  propertyLabel(child: FormNode): string {
+    return child.additional ? String(child.key) : (child.label ?? String(child.key));
+  }
 
   add(input: HTMLInputElement): void {
     const name = input.value.trim();
     if (!name) return;
     const error = this.context.addProperty(this.node().pointer, name);
     this.addError.set(error);
-    if (!error) input.value = '';
+    if (error) return;
+    input.value = '';
+    this.added.set(name);
+  }
+
+  rename(child: FormNode, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const error = this.context.renameProperty(this.node().pointer, String(child.key), input.value.trim());
+    if (error) input.value = String(child.key);
   }
 
   remove(child: FormNode): void {
@@ -235,29 +389,13 @@ export class MatArray extends JsfControl {
     return layout ?? 'list';
   });
   /** Union of item property names, for table columns. */
-  readonly columns = computed(() => {
-    const names: string[] = [];
-    for (const child of this.node().children ?? []) for (const c of child.children ?? []) if (!names.includes(String(c.key))) names.push(String(c.key));
-    return names;
-  });
+  readonly columns = computed(() => tableColumns(this.node().children ?? []) ?? []);
 
   /** Table cells: the item's property nodes without labels (the header has them). */
-  readonly rows = computed(() =>
-    (this.node().children ?? []).map((row) => ({
-      node: row,
-      cells: this.columns().map((column) => {
-        const cell = row.children?.find((c) => c.key === column);
-        return cell && { ...cell, ui: { ...cell.ui, label: false as const }, label: undefined };
-      }),
-    })),
-  );
+  readonly rows = computed(() => (this.node().children ?? []).map((node) => ({ node, cells: tableCells(node, this.columns()) })));
 
   columnLabel(column: string): string {
-    for (const row of this.node().children ?? []) {
-      const cell = row.children?.find((c) => c.key === column);
-      if (cell?.label) return cell.label;
-    }
-    return column;
+    return columnLabel(this.node().children ?? [], column);
   }
 
   tabLabel(child: FormNode, index: number): string {

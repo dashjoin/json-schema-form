@@ -19,6 +19,7 @@ export interface JsfTexts {
   moveDown: string;
   addProperty: string;
   propertyName: string;
+  value: string;
   rename: string;
   empty: string;
   invalidJson: string;
@@ -36,6 +37,7 @@ export const defaultTexts: JsfTexts = {
   moveDown: 'Move down',
   addProperty: 'Add property',
   propertyName: 'Property name',
+  value: 'Value',
   rename: 'Rename',
   empty: '—',
   invalidJson: 'Invalid JSON',
