@@ -1,4 +1,5 @@
 import type { JsonSchema, UiSchema } from '@dashjoin/json-schema-form';
+import { schemaEditor } from './schema-editor';
 
 export interface Example {
   name: string;
@@ -13,6 +14,10 @@ export interface Example {
   code?: string;
   /** Shows a slider that sets the form's width, to demonstrate width-based breakpoints. */
   widthSlider?: boolean;
+  /** The value is a JSON Schema: a "Preview" tab renders it as a form. */
+  preview?: boolean;
+  /** Opens this example at `#/<route>`. */
+  route?: string;
 }
 
 export const examples: Example[] = [
@@ -451,4 +456,5 @@ provideJsonSchemaForm(withRenderers(cardArrayRenderer));
 
 // Full source: projects/demo/src/app/card-array.ts`,
   },
+  schemaEditor,
 ];

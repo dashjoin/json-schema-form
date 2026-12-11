@@ -33,3 +33,5 @@ jsf-form { display: block; }
 .width-slider code { font-size: 12px; background: #e8efff; padding: 1px 6px; border-radius: 4px; }
 .links { display: flex; gap: 12px; font-size: 14px; }
 .links a { color: #1d4ed8; }
+.preview { margin-top: 12px; padding: 16px; border: 1px solid #d0d7de; border-radius: 6px; }
+.preview-actions { font-size: 14px; }

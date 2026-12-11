@@ -6,7 +6,7 @@ Generate forms from [JSON Schema](https://json-schema.org). Version 2 is a rewri
 * **Style agnostic.** The default renderers emit plain semantic HTML: `fieldset`, `legend`, `label`, native inputs, ARIA attributes, `jsf-*` classes and `data-*` attributes, with no CSS. Use your own styles, pick the optional Angular Material renderers, or register your own components.
 * **Headless core.** All schema logic lives in a framework-free TypeScript engine. The Angular binding is a thin layer on top, and other bindings can be added.
 
-**[Live demo and playground](https://dashjoin.github.io/)** (the 1.x demo is at [/v1/](https://dashjoin.github.io/v1/)). A minimal app to fork: [open in StackBlitz](https://stackblitz.com/github/dashjoin/json-schema-form/tree/master/examples/stackblitz?file=src%2Fapp%2Fapp.ts) ([source](examples/stackblitz)).
+**[Live demo and playground](https://dashjoin.github.io/)** (the 1.x demo is at [/v1/](https://dashjoin.github.io/v1/)). The demo also has a [schema editor](https://dashjoin.github.io/#/schema): a form, generated from a form-friendly subset of JSON Schema, that builds JSON Schemas and previews them ([source](projects/demo/src/app/schema-editor.ts)). A minimal app to fork: [open in StackBlitz](https://stackblitz.com/github/dashjoin/json-schema-form/tree/master/examples/stackblitz?file=src%2Fapp%2Fapp.ts) ([source](examples/stackblitz)).
 
 | Package | What it is |
 | --- | --- |
