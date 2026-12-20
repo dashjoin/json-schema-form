@@ -236,3 +236,7 @@ npm run build          # builds all packages into dist/
 ## License
 
 Apache 2.0
+
+## Built by Dashjoin
+
+Built by [Dashjoin](https://dashjoin.com), the team behind the [Dashjoin platform](https://github.com/dashjoin/platform): build the software you need with AI, on an open ontology of your data. Verifiable agentic engineering, open source.
